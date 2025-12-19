@@ -205,7 +205,9 @@ export async function parseFields(
 				query: {},
 				relatedKey: {},
 				parentKey: context.schema.collections[options.parentCollection]!.primary,
-				fieldKey: fieldKey,
+				fieldKey: (fieldKey === context.schema.collections[options.parentCollection]!.primary)
+					? (Array.isArray(allowedCollections) && allowedCollections.length > 0 ? allowedCollections[0] : `${fieldKey}_rel`)
+					: fieldKey,
 				relation: relation,
 				cases: {},
 				whenCase: [],
@@ -255,10 +257,12 @@ export async function parseFields(
 			// reset alias to empty if none are present
 			childQuery.alias = isEmpty(deepAlias) ? {} : deepAlias;
 
+			const childFieldKey = (fieldKey === context.schema.collections[options.parentCollection]!.primary) ? relatedCollection : fieldKey;
+
 			child = {
 				type: relationType,
 				name: relatedCollection,
-				fieldKey: fieldKey,
+				fieldKey: childFieldKey,
 				parentKey: context.schema.collections[options.parentCollection]!.primary,
 				relatedKey: context.schema.collections[relatedCollection]!.primary,
 				relation: relation,

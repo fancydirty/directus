@@ -514,3 +514,32 @@ test('parse fields with links.*.* and backlinks disabled', async () => {
 		},
 	]);
 });
+
+// New test to ensure fieldKey collision with parent primary is avoided
+test('parse fields avoids parent primary collision for relation fieldKey', async () => {
+	fetchAllowedFieldsMock.mockResolvedValueOnce([]);
+
+	const schemaCollision = {
+		collections: {
+			posts: { primary: 'id', fields: { id: { type: 'string' } } },
+			users: { primary: 'id', fields: { id: { type: 'string' }, name: { type: 'string' } } },
+		},
+		relations: [
+			{
+				collection: 'users',
+				related_collection: 'posts',
+				meta: { one_field: 'id' },
+			},
+		],
+	} as any;
+
+	const result = await parseFields(
+		{ accountability, fields: ['id.name'], parentCollection: 'posts', query: {} },
+		{ knex: db, schema: schemaCollision },
+	);
+
+	// Expect that the nested node for the relation does not use the parent's primary 'id' as its fieldKey
+	const nested = result.find((n) => (n as any).type !== 'field') as any;
+	expect(nested).toBeDefined();
+	expect(nested.fieldKey).not.toBe('id');
+});
